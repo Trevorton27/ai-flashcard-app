@@ -2,6 +2,7 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import FlashcardCard from '../../components/FlashcardCard';
+import { extractKanji, extractReading, matchesSearch } from '@/lib/search';
 
 interface Flashcard {
     id: string;
@@ -9,15 +10,6 @@ interface Flashcard {
     back: string;
     category?: string;
 }
-
-const extractReading = (back: string) => {
-    const match = back.match(/\((.*?)\)/);
-    return match ? match[1] : back;
-};
-
-const extractKanji = (back: string) => {
-    return back.split('(')[0].trim();
-};
 
 const FlashcardsPage = () => {
     const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
@@ -33,12 +25,7 @@ const FlashcardsPage = () => {
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
     const filteredFlashcards = searchQuery
-        ? flashcards.filter((card) => {
-              const q = searchQuery.toLowerCase();
-              const kanji = extractKanji(card.back).toLowerCase();
-              const reading = extractReading(card.back).toLowerCase();
-              return card.front.toLowerCase().includes(q) || kanji.includes(q) || reading.includes(q);
-          })
+        ? flashcards.filter((card) => matchesSearch(card, searchQuery))
         : flashcards;
 
     // Minimum swipe distance (in px)

@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Apply clarification resolutions
-    let resolvedVocabulary = vocabulary.map(vocab => {
+    const resolvedVocabulary = vocabulary.map(vocab => {
       if (vocab.needsClarification && clarificationResolutions) {
         const resolution = clarificationResolutions[vocab.originalTerm || vocab.english];
         if (resolution) {
@@ -41,11 +41,12 @@ export async function POST(request: NextRequest) {
       return vocab;
     });
 
-    // Filter out any still needing clarification
-    resolvedVocabulary = resolvedVocabulary.filter(v => !v.needsClarification);
-
-    // Format to flashcards
+    // Terms that still need clarification or lack a translation can't become
+    // flashcards; report them so the UI never claims they were saved.
     const flashcards = formatToFlashcards(resolvedVocabulary);
+    const unsaved = resolvedVocabulary
+      .filter(v => formatToFlashcards([v]).length === 0)
+      .map(v => v.originalTerm || v.english || v.japaneseKanji);
 
     if (flashcards.length === 0) {
       return NextResponse.json(
@@ -65,7 +66,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       message: 'Vocabulary saved successfully',
       ...result,
-      total: result.saved + result.replaced
+      total: result.saved + result.replaced,
+      unsaved
     });
 
   } catch (error) {

@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+// Always read live data; otherwise this is only dynamic because DELETE is exported alongside GET.
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
     try {
         const flashcards = await db.flashcard.findMany({
