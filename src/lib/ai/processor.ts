@@ -312,11 +312,11 @@ async function extractAndTranslate(
 Extract meaningful vocabulary terms from the text and provide translations in one step.
 
 Rules:
-1. Skip common/function words (articles, prepositions, conjunctions, basic verbs like "is", "are")
+1. If the text is a list of words or phrases, include every entry, however common. Only when the text is prose, skip common/function words (articles, prepositions, conjunctions, basic verbs like "is", "are")
 2. For English terms → provide Japanese kanji and hiragana reading
 3. For Japanese terms → provide English translation
 4. Assign a category from: ${categories}
-5. If a term has multiple common meanings, set needsClarification: true and list options
+5. Only if a term has clearly unrelated meanings, set needsClarification: true and list at least two clarificationOptions. Never set needsClarification: true without clarificationOptions
 
 Return ONLY a JSON object in this format:
 {
@@ -328,6 +328,19 @@ Return ONLY a JSON object in this format:
       "category": "programming_fundamentals",
       "confidence": 0.95,
       "needsClarification": false,
+      "originalLanguage": "en"
+    },
+    {
+      "english": "bank",
+      "japaneseKanji": "",
+      "hiragana": "",
+      "category": "general",
+      "confidence": 0.5,
+      "needsClarification": true,
+      "clarificationOptions": [
+        {"japaneseKanji": "銀行", "hiragana": "ぎんこう", "meaning": "financial institution"},
+        {"japaneseKanji": "土手", "hiragana": "どて", "meaning": "riverbank"}
+      ],
       "originalLanguage": "en"
     }
   ]
@@ -357,7 +370,7 @@ Return ONLY a JSON object in this format:
   const items: any[] = parsed.vocabulary || [];
 
   return items
-    .filter(item => item.english && item.japaneseKanji)
+    .filter(item => item.english && (item.japaneseKanji || item.clarificationOptions?.length))
     .map(item => ({
       english: item.english || '',
       japaneseKanji: item.japaneseKanji || '',

@@ -198,10 +198,20 @@ export default function EnhancedUploadForm({ onComplete }: EnhancedUploadFormPro
 
       const result = await response.json();
 
+      const alreadyInCollection = (state.result?.duplicates ?? []).map(
+        d => `${d.newTerm.english} (matches ${d.existingTerm.front}, ${d.existingTerm.back})`
+      );
+      const notices = [
+        result.unsaved?.length ? `Not saved, no usable translation: ${result.unsaved.join(', ')}.` : '',
+        alreadyInCollection.length
+          ? `Not added, already in your collection: ${alreadyInCollection.join('; ')}.`
+          : ''
+      ].filter(Boolean);
+
       setState(prev => ({
         ...prev,
         status: 'success',
-        progressMessage: `Saved ${result.total} flashcards!`
+        progressMessage: [`Saved ${result.total} flashcards!`, ...notices].join(' ')
       }));
 
       // Reset after success
@@ -220,7 +230,7 @@ export default function EnhancedUploadForm({ onComplete }: EnhancedUploadFormPro
           fileInputRef.current.value = '';
         }
         onComplete?.();
-      }, 2000);
+      }, notices.length > 0 ? 10000 : 2000);
 
     } catch (error) {
       setState(prev => ({

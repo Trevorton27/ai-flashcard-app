@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
+// Without this, Next.js 14 runs this GET once at build time and serves that result forever.
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
     try {
         const uploads = await db.upload.findMany({

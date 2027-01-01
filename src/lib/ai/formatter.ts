@@ -92,7 +92,7 @@ export function extractClarifications(
   vocabulary: TranslatedVocabulary[]
 ): ClarificationRequest[] {
   return vocabulary
-    .filter(v => v.needsClarification && v.clarificationOptions)
+    .filter(v => v.needsClarification && v.clarificationOptions?.length)
     .map((v, index) => ({
       id: `clarify-${index}-${Date.now()}`,
       term: v.originalTerm || v.english || v.japaneseKanji,
@@ -103,11 +103,23 @@ export function extractClarifications(
 }
 
 /**
+ * The model sometimes flags a term as ambiguous without offering any options.
+ * There is nothing for the user to choose, so accept its translation if it gave
+ * one; a term left flagged would be dropped on save without ever being shown.
+ */
+function acceptUnaskableClarification(vocab: TranslatedVocabulary): TranslatedVocabulary {
+  if (!vocab.needsClarification || vocab.clarificationOptions?.length) return vocab;
+  if (!vocab.english || !vocab.japaneseKanji) return vocab;
+  return { ...vocab, needsClarification: false, clarificationOptions: undefined };
+}
+
+/**
  * Creates a complete processing result
  */
 export async function createProcessingResult(
-  vocabulary: TranslatedVocabulary[]
+  translatedVocabulary: TranslatedVocabulary[]
 ): Promise<ProcessingResult> {
+  const vocabulary = translatedVocabulary.map(acceptUnaskableClarification);
   const clarificationsNeeded = extractClarifications(vocabulary);
   const duplicates = await checkDuplicates(
     vocabulary.filter(v => !v.needsClarification)
